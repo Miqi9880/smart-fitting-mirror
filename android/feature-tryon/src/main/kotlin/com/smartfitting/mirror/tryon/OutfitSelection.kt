@@ -6,6 +6,8 @@ import com.smartfitting.mirror.contracts.GarmentCategory
 /** Physical coverage rules, shared by selection and rendering validation. */
 object OutfitSelection {
     private val bottoms = setOf(GarmentCategory.LOWER_BODY, GarmentCategory.SKIRT, GarmentCategory.SHORTS)
+    fun isBottom(category: GarmentCategory): Boolean = category in bottoms
+
     fun add(current: Map<GarmentCategory, Garment>, item: Garment): Map<GarmentCategory, Garment> {
         val remove = when (item.category) {
             GarmentCategory.DRESS -> bottoms + GarmentCategory.UPPER_BODY + GarmentCategory.DRESS

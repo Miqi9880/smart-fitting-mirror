@@ -74,6 +74,8 @@ class TryOnActivity : ComponentActivity() {
     private lateinit var finishSession: Button
     private lateinit var garments: Spinner
     private lateinit var catalog: Button
+    private lateinit var recommendationButton: Button
+    private lateinit var recommendations: OutfitRecommendationDialog
     private var browser: GarmentBrowser? = null
     private lateinit var videos: com.smartfitting.mirror.video.VideoExperience
     private lateinit var videoButton: Button
@@ -209,6 +211,9 @@ class TryOnActivity : ComponentActivity() {
                 renderOutfit()
             })
         root.addView(outfitPanel)
+        recommendations = OutfitRecommendationDialog(this)
+        recommendationButton = button("穿搭推荐", "fitting.recommendations") { showRecommendations() }
+        root.addView(recommendationButton)
         videoButton = button("查看当前搭配的相关视频", "fitting.videos") { videos.show() }
         root.addView(videoButton)
         root.addView(button("3D 人台样件（实验，不开启摄像头）", "fitting.garment3d") {
@@ -434,6 +439,7 @@ class TryOnActivity : ComponentActivity() {
         videos.onStop()
         cameraDialog?.dismiss(); cameraDialog = null
         browser?.dismiss(); browser = null
+        recommendations.dismiss()
         visible = false; model.playing = mock.playing; model.synthetic = mock.settings
         staticImage.clear()
         model.controller?.setVisible(false); stopVision(); comparison.clear(); super.onStop()
@@ -454,6 +460,7 @@ class TryOnActivity : ComponentActivity() {
         pendingPermission = false; model.running = false; model.visionFailure = null; stopVision()
         staticImage.clear(); comparison.clear(); model.resultComparisonMode = ResultComparisonMode.SIDE_BY_SIDE
         browser?.dismiss(); browser = null; cameraDialog?.dismiss(); cameraDialog = null
+        recommendations.dismiss()
         model.outfitAccessories = emptyMap(); model.generateOutfit = false
         model.outfit = emptyMap(); model.fitTarget = null; model.fitTargetExplicit = false; model.lastOutfitSelection = null
         model.catalogAssets = emptyList(); model.catalogQuery = ""
@@ -724,8 +731,27 @@ class TryOnActivity : ComponentActivity() {
         val canEdit = value.canSelect && !capturing && !importing
         garments.isEnabled = canEdit
         catalog.isEnabled = canEdit
+        recommendationButton.isEnabled = canEdit
+        if (!canEdit) recommendations.dismiss()
         videoButton.isEnabled = canEdit
         outfitPanel.setEditingEnabled(canEdit)
+    }
+    private fun showRecommendations() {
+        val controller = model.controller ?: return
+        if (!recommendationButton.isEnabled) return
+        val state = controller.state.value
+        val activeOutfit = model.outfit
+        recommendations.show(state.garments, activeOutfit.values.toList()) { suggestion ->
+            val latest = controller.state.value
+            if (model.controller === controller && visible && latest.canSelect && recommendationButton.isEnabled &&
+                model.outfit == activeOutfit && latest.garments.containsAll(suggestion.garments)
+            ) {
+                model.outfit = suggestion.garments.fold(activeOutfit, OutfitSelection::add)
+                if (latest.outfitAvailable) model.generateOutfit = true
+                controller.select(suggestion.garments.first().garmentId)
+                renderOutfit()
+            }
+        }
     }
     private fun renderOutfit() {
         outfitPanel.render(model.outfit.values.toList(), model.outfitAccessories.values.toList())

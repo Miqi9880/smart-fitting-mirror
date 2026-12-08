@@ -10,6 +10,7 @@ import android.view.inspector.WindowInspector
 import android.widget.Button
 import android.widget.EditText
 import android.widget.ImageView
+import android.widget.ListView
 import android.widget.TextView
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
@@ -33,6 +34,64 @@ class StudioCatalogTest {
     private fun windows()=WindowInspector.getGlobalWindowViews().flatMap { descendants(it) }
     private fun images()=windows().filterIsInstance<ImageView>().filter { it.contentDescription?.startsWith("UNIQLO") == true }
     private fun model(a: TryOnActivity)=ViewModelProvider(a)[TryOnModel::class.java]
+
+    @Test fun appliesBothRecommendationDirectionsAndASceneWithoutCapture() {
+        val host = InstrumentationRegistry.getArguments().getString("studio_test_host")
+        assumeTrue(host != null)
+        require(host in listOf("http://10.0.2.2:8010", "http://127.0.0.1:8010"))
+        ActivityScenario.launch(TryOnActivity::class.java).use { scenario ->
+            fun await(description: String, check: (TryOnActivity) -> Boolean) {
+                val deadline = SystemClock.elapsedRealtime() + 10_000
+                while (SystemClock.elapsedRealtime() < deadline) {
+                    var ready = false
+                    scenario.onActivity { ready = check(it) }
+                    if (ready) return
+                    SystemClock.sleep(50)
+                }
+                fail(description)
+            }
+            fun open(activity: TryOnActivity) =
+                activity.window.decorView.findViewWithTag<Button>("fitting.recommendations").performClick()
+            fun choose(predicate: (String) -> Boolean) {
+                val choices = windows().filterIsInstance<ListView>().single()
+                val index = (0 until choices.count).first { predicate(choices.adapter.getItem(it).toString()) }
+                choices.performItemClick(choices.getChildAt(index - choices.firstVisiblePosition),
+                    index, choices.adapter.getItemId(index))
+            }
+            scenario.onActivity { model(it).connect(host!!) }
+            await("Initial top loaded") { model(it).outfit.size == 1 }
+            scenario.onActivity {
+                val current = model(it).outfit.values.single()
+                open(it)
+                choose { label -> label.endsWith("推荐下装") }
+                choose { label -> label.startsWith("试穿 ") && '\n' in label }
+                assertTrue(current in model(it).outfit.values)
+                assertEquals(2, model(it).outfit.size)
+            }
+            scenario.onActivity {
+                val current = model(it).outfit.values.single { item -> item.category != com.smartfitting.mirror.contracts.GarmentCategory.UPPER_BODY }
+                open(it)
+                choose { label -> label.endsWith("推荐上衣") }
+                choose { label -> label.startsWith("试穿 ") }
+                assertTrue(current in model(it).outfit.values)
+                open(it)
+                choose { label -> label == "轻运动" }
+                choose { label -> label.startsWith("试穿 ") && "适合轻运动" in label }
+                assertEquals(2, model(it).outfit.size)
+                assertTrue(model(it).outfit.values.any { item -> "卫衣" in item.name })
+                assertTrue(model(it).outfit.values.any { item -> "运动" in item.name })
+                assertTrue(model(it).generateOutfit)
+                assertFalse(model(it).running)
+                assertNull(model(it).state.value.original)
+                assertNull(model(it).state.value.job)
+                open(it)
+                model(it).controller!!.end()
+            }
+            await("Session clears recommendations and outfit") {
+                model(it).outfit.isEmpty() && windows().none { view -> view is ListView }
+            }
+        }
+    }
 
     @Test fun categorizedAccessoriesAndTwoGarmentsGenerateTogetherFromImportedImage() {
         val host = InstrumentationRegistry.getArguments().getString("studio_test_host")
