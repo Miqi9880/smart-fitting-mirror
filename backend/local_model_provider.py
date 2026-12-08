@@ -286,6 +286,8 @@ class LocalModelProvider:
             response, MAX_CONTROL_RESPONSE_BYTES, budget, overflow_code="PROVIDER_UNAVAILABLE"
         )
         code, retryable = _error_fields(_json_object(body))
+        if code == "ACCESSORY_ANCHOR_MISSING":
+            raise ProviderFailure("PROVIDER_INVALID_INPUT", "未找到配饰所需的位置，请将头部和腰部完整入镜后重试")
         if response.status == 400 or code == "INVALID_INPUT":
             raise ProviderFailure("PROVIDER_INVALID_INPUT", "本地试衣模型拒绝了输入图片", retryable=retryable is True)
         if response.status == 422 or code == "UNSUPPORTED_CLOTH_TYPE":

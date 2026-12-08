@@ -3,3 +3,4 @@ fastapi==0.141.1
 uvicorn==0.54.0
 pillow==12.3.0
 python-multipart==0.0.32
+opencv-python==5.0.0.93

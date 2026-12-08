@@ -214,6 +214,7 @@ def test_success_preserves_input_bytes_and_accepts_narrow_public_images(tmp_path
 
 @pytest.mark.parametrize(("status", "error_code", "expected"), [
     (400, "INVALID_INPUT", "PROVIDER_INVALID_INPUT"),
+    (422, "ACCESSORY_ANCHOR_MISSING", "PROVIDER_INVALID_INPUT"),
     (422, "UNSUPPORTED_CLOTH_TYPE", "PROVIDER_UNSUPPORTED_CLOTH_TYPE"),
     (503, "MODEL_BUSY", "PROVIDER_UNAVAILABLE"),
     (504, "INFERENCE_TIMEOUT", "GENERATION_TIMEOUT"),
@@ -230,6 +231,8 @@ def test_model_error_responses_map_to_safe_provider_failures(tmp_path, status, e
         run(provider, tmp_path)
     assert error.value.code == expected
     assert "private server detail" not in error.value.message
+    if error_code == "ACCESSORY_ANCHOR_MISSING":
+        assert "完整入镜" in error.value.message
 
 
 @pytest.mark.parametrize(("content_type", "body", "expected"), [
