@@ -1,6 +1,21 @@
 # 四人当前任务与企业需求对应
 
-更新于 2026-11-06，当前计划为[11月9日至15日](weekly-2026-11-09.md)。环境、步骤、文件边界与验收见详细计划。需求原编号见[企业需求对应表](requirements-traceability.md)。
+更新于 2026-12-08。上期安排见[11月9日至15日计划](weekly-2026-11-09.md)，需求原编号见[企业需求对应表](requirements-traceability.md)。
+
+## 穿搭推荐（2026-12-08）
+
+FR-VTO-08 首版基于 `61223f1`。连接衣柜后，在试衣页的「当前搭配」下点「穿搭推荐」。选中上衣或下装后可为该件找互补单品，也可直接选择通勤、日常休闲或轻运动。点「试穿」更新当前搭配。已有帽子和配饰保留。
+
+排序使用当前游客衣柜的品类、名称、颜色和现有 `tags`。明确的场景标签可使用「通勤」「日常休闲」「轻运动」。推荐无须拍摄或调用推理，试穿建议沿用现有实时预览和手动拍照生成入口。
+
+| 成员 | 下一项交付 | GitHub Issue |
+| --- | --- | --- |
+| Miqi9880 | 校园服务版本核对、镜子端验收与发布审查 | [#100](https://github.com/Miqi9880/smart-fitting-mirror/issues/100) |
+| haiyangniu191-design | 核验服装元数据、现有接口和旧目录兼容 | [#101](https://github.com/Miqi9880/smart-fitting-mirror/issues/101) |
+| lyf-bee | 用合成输入验证下装与连衣裙替换、帽子保留 | [#102](https://github.com/Miqi9880/smart-fitting-mirror/issues/102) |
+| yyyrrrxxx | Android 交互审阅及 TalkBack、键盘和大字号验收 | [#103](https://github.com/Miqi9880/smart-fitting-mirror/issues/103) |
+
+## 11月9日至15日计划
 
 下周总目标是用获准样例把 **单件上衣 FLUX 拍照生成** 接到现有流程（企业 FR-VTO-05／06），同时收敛 **二维实时贴合**（FR-VTO-04）与 **视频大屏交互**（FR-VID-05）各一个可验收增量。现场、真人、相机、镜子触摸和性能统一由 Miqi9880 验证；成员用模拟器、合成输入或获准静态样例。
 
